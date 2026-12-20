@@ -21,6 +21,7 @@ import { ClientProjectView } from './components/ClientProjectView';
 import { AuthLoadingScreen, SignedOutLanding } from './components/SignedOutLanding';
 import { ToastContainer } from './components/ToastContainer';
 import {
+  authorizeGoogleDrive,
   clearAccessToken,
   getAccessToken,
   googleSignIn,
@@ -494,8 +495,16 @@ function OwnerWorkspace() {
       const code = (err as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user') {
         setAuthNotice('Sign-in was cancelled. Click below to try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthNotice(
+          `This domain (${window.location.hostname}) is not yet authorized in Firebase Authentication. Add it under Settings → Authorized domains and try again.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthNotice('The sign-in pop-up was blocked by your browser. Please allow pop-ups and try again.');
       } else {
-        setAuthNotice('Could not sign in with Google. Please allow pop-ups and try again.');
+        setAuthNotice(
+          `Could not sign in with Google${code ? ` (${code})` : ''}. Please try again.`
+        );
       }
     } finally {
       setIsLoggingIn(false);
@@ -669,7 +678,7 @@ function OwnerWorkspace() {
     try {
       let accessToken = await getAccessToken();
       if (!accessToken) {
-        const res = await googleSignIn();
+        const res = await authorizeGoogleDrive();
         accessToken = res.accessToken;
       }
       if (!accessToken) {

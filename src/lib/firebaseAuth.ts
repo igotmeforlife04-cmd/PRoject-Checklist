@@ -29,11 +29,16 @@ export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfi
 export const auth = getAuth(app);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 
-const provider = new GoogleAuthProvider();
+// Standard Google Sign-In provider (basic profile/email only — avoids extra sensitive-scope prompts on login)
+const loginProvider = new GoogleAuthProvider();
+loginProvider.setCustomParameters({ prompt: 'select_account' });
+
+// Dedicated provider with configured Google Drive scopes for optional Drive backups
+const driveProvider = new GoogleAuthProvider();
 for (const scope of SCOPES) {
-  provider.addScope(scope);
+  driveProvider.addScope(scope);
 }
-provider.setCustomParameters({ prompt: 'select_account' });
+driveProvider.setCustomParameters({ prompt: 'select_account' });
 
 // Flag to indicate if we are in the middle of a sign-in flow.
 let isSigningIn = false;
@@ -123,7 +128,21 @@ export const initAuth = (
 export const googleSignIn = async (): Promise<{ user: User; accessToken: string | null }> => {
   try {
     isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, loginProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    return { user: result.user, accessToken: credential?.accessToken ?? null };
+  } finally {
+    isSigningIn = false;
+  }
+};
+
+export const authorizeGoogleDrive = async (): Promise<{
+  user: User;
+  accessToken: string | null;
+}> => {
+  try {
+    isSigningIn = true;
+    const result = await signInWithPopup(auth, driveProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     cachedAccessToken = credential?.accessToken ?? null;
     return { user: result.user, accessToken: cachedAccessToken };
