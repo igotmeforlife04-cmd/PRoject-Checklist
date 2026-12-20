@@ -4,6 +4,7 @@ export interface CommentItem {
   text: string;
   createdAt: string;
   resolved: boolean;
+  isOwner?: boolean;
 }
 
 export interface Subtask {
@@ -53,4 +54,43 @@ export interface ToastMessage {
   id: string;
   text: string;
   tone?: 'default' | 'error';
+}
+
+export interface DriveFolderInfo {
+  id: string;
+  name: string;
+  webViewLink?: string;
+}
+
+export interface DriveProjectSummary {
+  id: string;
+  name: string;
+  title: string;
+  modifiedTime: string;
+  size?: string;
+  webViewLink?: string;
+}
+
+export interface ProjectSummary {
+  id: string;
+  ownerUid: string;
+  shareToken: string;
+  title: string;
+  clientCommentsEnabled: boolean;
+  completedCount: number;
+  totalCount: number;
+  openCommentCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SharedProjectInfo {
+  shareToken: string;
+  projectId: string;
+  title: string;
+  clientCommentsEnabled: boolean;
+  completedCount: number;
+  totalCount: number;
+  openCommentCount: number;
+  updatedAt: string;
 }

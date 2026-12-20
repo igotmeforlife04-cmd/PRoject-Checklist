@@ -11,9 +11,12 @@ interface CommentDrawerProps {
   comments: CommentItem[];
   authorName: string;
   onAuthorChange: (name: string) => void;
-  onAddComment: (text: string) => void;
-  onToggleResolve: (commentId: string) => void;
-  onDeleteComment: (commentId: string) => void;
+  onAddComment: (text: string) => void | Promise<void>;
+  onToggleResolve?: (commentId: string) => void;
+  onDeleteComment?: (commentId: string) => void;
+  canModerate?: boolean;
+  commentsEnabled?: boolean;
+  posting?: boolean;
   onClose: () => void;
 }
 
@@ -28,6 +31,9 @@ export function CommentDrawer({
   onAddComment,
   onToggleResolve,
   onDeleteComment,
+  canModerate = true,
+  commentsEnabled = true,
+  posting = false,
   onClose,
 }: CommentDrawerProps) {
   const [draft, setDraft] = useState('');
@@ -39,31 +45,33 @@ export function CommentDrawer({
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleEsc);
-    const timer = window.setTimeout(() => textareaRef.current?.focus(), 180);
+    const timer = commentsEnabled
+      ? window.setTimeout(() => textareaRef.current?.focus(), 180)
+      : undefined;
     return () => {
       window.removeEventListener('keydown', handleEsc);
-      window.clearTimeout(timer);
+      if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [open, onClose]);
+  }, [open, commentsEnabled, onClose]);
 
   if (!open) return null;
 
-  const submitComment = () => {
+  const submitComment = async () => {
     const trimmed = draft.trim();
-    if (!trimmed) return;
-    onAddComment(trimmed);
+    if (!trimmed || posting || !commentsEnabled) return;
+    await onAddComment(trimmed);
     setDraft('');
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    submitComment();
+    void submitComment();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
       event.preventDefault();
-      submitComment();
+      void submitComment();
     }
   };
 
@@ -113,7 +121,9 @@ export function CommentDrawer({
               <MessageSquare className="mb-2.5 h-6 w-6 text-slate-300" aria-hidden="true" />
               <p className="text-[14px] font-semibold text-slate-800">No comments yet</p>
               <p className="mt-1 text-[13px] text-slate-500">
-                Leave feedback, questions, or approval notes below.
+                {commentsEnabled
+                  ? 'Leave feedback, questions, or approval notes below.'
+                  : 'New comments are currently turned off for this project.'}
               </p>
             </div>
           ) : (
@@ -130,13 +140,22 @@ export function CommentDrawer({
                   <div className="flex min-w-0 items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-indigo-50 text-[11px] font-bold text-indigo-700"
+                      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold ${
+                        comment.isOwner
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-indigo-50 text-indigo-700'
+                      }`}
                     >
                       {getInitials(comment.author)}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-semibold text-slate-900">
                         {comment.author}
+                        {comment.isOwner && (
+                          <span className="ml-1.5 text-[11px] font-medium text-indigo-600">
+                            Team
+                          </span>
+                        )}
                       </p>
                       <p className="text-[11.5px] text-slate-500 tabular-nums">
                         {formatRelativeTime(comment.createdAt)}
@@ -150,91 +169,105 @@ export function CommentDrawer({
                   {comment.text}
                 </p>
 
-                <div className="mt-3 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onToggleResolve(comment.id)}
-                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                      comment.resolved
-                        ? 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-                        : 'text-emerald-700 hover:bg-emerald-50'
-                    }`}
-                  >
-                    {comment.resolved ? (
-                      <>
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        Reopen
-                      </>
-                    ) : (
-                      <>
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                        Resolve
-                      </>
+                {canModerate && (onToggleResolve || onDeleteComment) && (
+                  <div className="mt-3 flex items-center gap-2">
+                    {onToggleResolve && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleResolve(comment.id)}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                          comment.resolved
+                            ? 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                            : 'text-emerald-700 hover:bg-emerald-50'
+                        }`}
+                      >
+                        {comment.resolved ? (
+                          <>
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Reopen
+                          </>
+                        ) : (
+                          <>
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            Resolve
+                          </>
+                        )}
+                      </button>
                     )}
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onDeleteComment(comment.id)}
-                    aria-label={`Delete comment by ${comment.author}`}
-                    className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Delete
-                  </button>
-                </div>
+                    {onDeleteComment && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteComment(comment.id)}
+                        aria-label={`Delete comment by ${comment.author}`}
+                        className="inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                )}
               </article>
             ))
           )}
         </div>
 
         {/* Composer */}
-        <form
-          onSubmit={handleSubmit}
-          className="safe-bottom space-y-2.5 border-t border-slate-200 bg-slate-50/70 px-5 py-4"
-        >
-          <div>
-            <label htmlFor="comment-author-input" className="sr-only">
-              Your name
-            </label>
-            <input
-              id="comment-author-input"
-              type="text"
-              value={authorName}
-              onChange={(e) => onAuthorChange(e.target.value)}
-              placeholder="Your name (defaults to 'Client')"
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
-            />
+        {commentsEnabled ? (
+          <form
+            onSubmit={handleSubmit}
+            className="safe-bottom space-y-2.5 border-t border-slate-200 bg-slate-50/70 px-5 py-4"
+          >
+            <div>
+              <label htmlFor="comment-author-input" className="sr-only">
+                Your name
+              </label>
+              <input
+                id="comment-author-input"
+                type="text"
+                maxLength={60}
+                value={authorName}
+                onChange={(e) => onAuthorChange(e.target.value)}
+                placeholder="Your name (defaults to 'Client')"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+              />
+            </div>
+            <div>
+              <label htmlFor="comment-text-input" className="sr-only">
+                Comment text
+              </label>
+              <textarea
+                ref={textareaRef}
+                id="comment-text-input"
+                maxLength={1500}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Write feedback, a question, or an approval note..."
+                rows={3}
+                required
+                className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="hidden sm:inline text-[12px] text-slate-500">
+                Ctrl/Cmd + Enter to post
+              </span>
+              <button
+                type="submit"
+                disabled={!draft.trim() || posting}
+                className="ml-auto inline-flex min-h-[40px] sm:min-h-0 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              >
+                {posting ? 'Posting...' : 'Post Comment'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="safe-bottom border-t border-slate-200 bg-slate-50 px-5 py-4 text-center text-[13px] text-slate-500">
+            Comments are paused for this project.
           </div>
-          <div>
-            <label htmlFor="comment-text-input" className="sr-only">
-              Comment text
-            </label>
-            <textarea
-              ref={textareaRef}
-              id="comment-text-input"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Write feedback, a question, or an approval note..."
-              rows={3}
-              required
-              className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
-            />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="hidden sm:inline text-[12px] text-slate-500">
-              Ctrl/Cmd + Enter to post
-            </span>
-            <button
-              type="submit"
-              disabled={!draft.trim()}
-              className="ml-auto inline-flex min-h-[40px] sm:min-h-0 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
-            >
-              Post Comment
-            </button>
-          </div>
-        </form>
+        )}
       </aside>
     </>
   );

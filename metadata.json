@@ -1,6 +1,6 @@
 {
   "name": "Remix ClientCheck",
-  "description": "Interactive, zero-login client checklist with subtasks, comments, paste-to-generate import, Markdown/JSON export, and shareable links.",
+  "description": "Manage client project checklists with private, no-login share links for live progress tracking and comments, plus optional Google Drive backups.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

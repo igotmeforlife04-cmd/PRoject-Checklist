@@ -34,6 +34,12 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (event.request.mode === 'navigate') {
+    if (url.pathname.startsWith('/p/')) {
+      event.respondWith(
+        fetch(event.request).catch(() => caches.match('/index.html'))
+      );
+      return;
+    }
     event.respondWith(
       fetch(event.request)
         .then((response) => {

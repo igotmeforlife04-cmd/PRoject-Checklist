@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { ChevronDown, MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, MessageSquare, Plus, Trash2 } from 'lucide-react';
 import type { DrawerTarget, Subtask, TaskItem } from '../types';
 
 interface TaskCardProps {
   task: TaskItem;
   visibleSubtasks: Subtask[];
   activeTarget: DrawerTarget | null;
-  onToggleTask: (taskId: string) => void;
+  readOnly?: boolean;
+  onToggleTask?: (taskId: string) => void;
   onToggleCollapse: (taskId: string) => void;
-  onDeleteTask: (taskId: string) => void;
-  onToggleSubtask: (taskId: string, subtaskId: string) => void;
-  onDeleteSubtask: (taskId: string, subtaskId: string) => void;
-  onAddSubtask: (taskId: string, rawText: string) => void;
+  onDeleteTask?: (taskId: string) => void;
+  onToggleSubtask?: (taskId: string, subtaskId: string) => void;
+  onDeleteSubtask?: (taskId: string, subtaskId: string) => void;
+  onAddSubtask?: (taskId: string, rawText: string) => void;
   onOpenComments: (taskId: string, subtaskId: string | null) => void;
 }
 
@@ -25,6 +26,7 @@ export function TaskCard({
   task,
   visibleSubtasks,
   activeTarget,
+  readOnly = false,
   onToggleTask,
   onToggleCollapse,
   onDeleteTask,
@@ -44,7 +46,7 @@ export function TaskCard({
   const handleSubtaskSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = subtaskDraft.trim();
-    if (!trimmed) return;
+    if (!trimmed || !onAddSubtask) return;
     onAddSubtask(task.id, trimmed);
     setSubtaskDraft('');
   };
@@ -76,17 +78,30 @@ export function TaskCard({
           />
         </button>
 
-        <label className="mt-0.5 flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 cursor-pointer items-center justify-center">
-          <input
-            type="checkbox"
-            checked={task.completed}
-            onChange={() => onToggleTask(task.id)}
-            aria-label={`Mark "${task.title}" as ${
-              task.completed ? 'incomplete' : 'complete'
+        {readOnly ? (
+          <span
+            aria-label={task.completed ? 'Completed' : 'Remaining'}
+            className={`mt-1 grid h-[18px] w-[18px] shrink-0 place-items-center rounded border ${
+              task.completed
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-slate-300 bg-white'
             }`}
-            className="h-[18px] w-[18px] cursor-pointer rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
-          />
-        </label>
+          >
+            {task.completed && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
+          </span>
+        ) : (
+          <label className="mt-0.5 flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 cursor-pointer items-center justify-center">
+            <input
+              type="checkbox"
+              checked={task.completed}
+              onChange={() => onToggleTask?.(task.id)}
+              aria-label={`Mark "${task.title}" as ${
+                task.completed ? 'incomplete' : 'complete'
+              }`}
+              className="h-[18px] w-[18px] cursor-pointer rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
+            />
+          </label>
+        )}
 
         <button
           type="button"
@@ -155,14 +170,16 @@ export function TaskCard({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => onDeleteTask(task.id)}
-            aria-label={`Delete task "${task.title}"`}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          {!readOnly && onDeleteTask && (
+            <button
+              type="button"
+              onClick={() => onDeleteTask(task.id)}
+              aria-label={`Delete task "${task.title}"`}
+              className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -186,17 +203,32 @@ export function TaskCard({
                   className="absolute bottom-0 left-[22px] top-0 w-px bg-slate-200/80 sm:left-[28px]"
                 />
 
-                <label className="mt-0.5 flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 cursor-pointer items-center justify-center">
-                  <input
-                    type="checkbox"
-                    checked={sub.completed}
-                    onChange={() => onToggleSubtask(task.id, sub.id)}
-                    aria-label={`Mark "${sub.title}" as ${
-                      sub.completed ? 'incomplete' : 'complete'
+                {readOnly ? (
+                  <span
+                    aria-label={sub.completed ? 'Completed' : 'Remaining'}
+                    className={`mt-1 grid h-[16px] w-[16px] shrink-0 place-items-center rounded border ${
+                      sub.completed
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : 'border-slate-300 bg-white'
                     }`}
-                    className="h-[17px] w-[17px] cursor-pointer rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
-                  />
-                </label>
+                  >
+                    {sub.completed && (
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
+                    )}
+                  </span>
+                ) : (
+                  <label className="mt-0.5 flex h-7 w-7 sm:h-6 sm:w-6 shrink-0 cursor-pointer items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={sub.completed}
+                      onChange={() => onToggleSubtask?.(task.id, sub.id)}
+                      aria-label={`Mark "${sub.title}" as ${
+                        sub.completed ? 'incomplete' : 'complete'
+                      }`}
+                      className="h-[17px] w-[17px] cursor-pointer rounded border-slate-300 text-indigo-600 accent-indigo-600 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1"
+                    />
+                  </label>
+                )}
 
                 <button
                   type="button"
@@ -238,46 +270,50 @@ export function TaskCard({
                     )}
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onDeleteSubtask(task.id, sub.id)}
-                    aria-label={`Delete subtask "${sub.title}"`}
-                    className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  {!readOnly && onDeleteSubtask && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSubtask(task.id, sub.id)}
+                      aria-label={`Delete subtask "${sub.title}"`}
+                      className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
 
           {/* Inline Add Subtask Row */}
-          <form
-            onSubmit={handleSubtaskSubmit}
-            className="relative flex items-center gap-2 border-t border-slate-100 bg-slate-50/50 py-2 pl-8 pr-3 sm:pl-12 sm:pr-4"
-          >
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 left-[22px] top-0 w-px bg-slate-200/80 sm:left-[28px]"
-            />
-            <Plus className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-            <input
-              type="text"
-              value={subtaskDraft}
-              onChange={(e) => setSubtaskDraft(e.target.value)}
-              placeholder="Add subtask (optional ':: note')..."
-              aria-label={`Add subtask to "${task.title}"`}
-              className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-[13.5px] text-slate-800 placeholder:text-slate-400 transition-colors hover:border-slate-200 hover:bg-white focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
-            />
-            {subtaskDraft.trim() && (
-              <button
-                type="submit"
-                className="shrink-0 whitespace-nowrap rounded-md bg-indigo-600 px-2.5 py-1.5 text-[12px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                Add
-              </button>
-            )}
-          </form>
+          {!readOnly && onAddSubtask && (
+            <form
+              onSubmit={handleSubtaskSubmit}
+              className="relative flex items-center gap-2 border-t border-slate-100 bg-slate-50/50 py-2 pl-8 pr-3 sm:pl-12 sm:pr-4"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-[22px] top-0 w-px bg-slate-200/80 sm:left-[28px]"
+              />
+              <Plus className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <input
+                type="text"
+                value={subtaskDraft}
+                onChange={(e) => setSubtaskDraft(e.target.value)}
+                placeholder="Add subtask (optional ':: note')..."
+                aria-label={`Add subtask to "${task.title}"`}
+                className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-[13.5px] text-slate-800 placeholder:text-slate-400 transition-colors hover:border-slate-200 hover:bg-white focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+              />
+              {subtaskDraft.trim() && (
+                <button
+                  type="submit"
+                  className="shrink-0 whitespace-nowrap rounded-md bg-indigo-600 px-2.5 py-1.5 text-[12px] font-medium text-white hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  Add
+                </button>
+              )}
+            </form>
+          )}
         </div>
       )}
     </article>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link2, Lock, Trash2 } from 'lucide-react';
 
 interface ProgressHeaderProps {
   title: string;
@@ -8,6 +9,9 @@ interface ProgressHeaderProps {
   percent: number;
   openComments: number;
   savedLabel: string;
+  isDirty?: boolean;
+  onCopyClientLink?: () => void;
+  onRequestDelete?: () => void;
 }
 
 export function ProgressHeader({
@@ -18,6 +22,9 @@ export function ProgressHeader({
   percent,
   openComments,
   savedLabel,
+  isDirty = false,
+  onCopyClientLink,
+  onRequestDelete,
 }: ProgressHeaderProps) {
   const isComplete = total > 0 && completed === total;
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -53,6 +60,7 @@ export function ProgressHeader({
           ref={textareaRef}
           id="checklist-title-input"
           rows={1}
+          maxLength={180}
           value={title}
           onChange={(e) => onTitleChange(e.target.value.replace(/\r?\n/g, ' '))}
           onKeyDown={(e) => {
@@ -66,17 +74,52 @@ export function ProgressHeader({
         />
 
         <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-500">
-          <span>{savedLabel}</span>
+          <span className="inline-flex items-center gap-1.5 text-slate-600">
+            <Lock className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+            Private link
+          </span>
+          <span aria-hidden="true" className="text-slate-300">
+            ·
+          </span>
+          <span className={isDirty ? 'font-medium text-amber-700' : 'text-emerald-700'}>
+            {savedLabel}
+          </span>
           <span aria-hidden="true" className="text-slate-300">
             ·
           </span>
           <span className="tabular-nums">
             {openComments} {openComments === 1 ? 'open comment' : 'open comments'}
           </span>
-          <span aria-hidden="true" className="hidden sm:inline text-slate-300">
-            ·
-          </span>
-          <span className="w-full sm:w-auto">Select any row to add or resolve comments</span>
+          {onCopyClientLink && (
+            <>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={onCopyClientLink}
+                className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+              >
+                <Link2 className="h-3 w-3" aria-hidden="true" />
+                Copy client link
+              </button>
+            </>
+          )}
+          {onRequestDelete && (
+            <>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={onRequestDelete}
+                className="inline-flex items-center gap-1 text-red-600 hover:text-red-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 rounded"
+              >
+                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                Delete project
+              </button>
+            </>
+          )}
         </div>
       </div>
 
